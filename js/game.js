@@ -1924,7 +1924,7 @@ $("bDl").addEventListener("click", () => (panelView === "todo" ? closeSheet() : 
 $("bNews").addEventListener("click", () => (panelView === "news" ? closeSheet() : openSpot("news")));
 $("bTodo").addEventListener("click", () => (TASK_ISLE && panelView === "isle:" + TASK_ISLE.key ? closeSheet() : openTasks()));
 $("pOffice").addEventListener("click", () => openSpot("office"));
-$("pNext").addEventListener("click", () => { const n = upcoming()[0], d = n && isleOf(n.category); d ? openIsle(d.i) : openSpot("deadlines"); });
+$("pNext").addEventListener("click", () => openSpot("deadlines")); // 「下個截止」一律打開啊牛提醒（截止日清單）
 
 function updHud() {
   const st = officeStatus();
