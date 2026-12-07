@@ -14,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem("thuarch:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("thuarch:" + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem("thuarch:" + k, JSON.stringify(v)); } catch {} if (/^(read|stamps|tasks|me|todo:)/.test(k)) window.CloudSync?.changed(); }, // 登入時順便同步到雲端
 };
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -1813,7 +1813,7 @@ function renderChar() {
       <div class="field"><span>髮色</span><div class="sw">${HAIRS.map((c) => `<button type="button" data-hair="${c}" style="--c:${c}" aria-pressed="${me.hair === c}" aria-label="髮色 ${c}"></button>`).join("")}</div></div>
       <div class="field"><span>膚色</span><div class="sw">${SKINS.map((c) => `<button type="button" data-skin="${c}" style="--c:${c}" aria-pressed="${me.skin === c}" aria-label="膚色 ${c}"></button>`).join("")}</div></div>
       <div class="acts"><button class="btn big t" type="button" id="meDone">${me.club ? "完成，開始逛群島" : "先選一個身份"}</button></div>
-      <p class="foot">角色只存在你自己的手機或電腦，不會上傳。</p>`;
+      <p class="foot">${CS?.enabled ? "沒登入時，角色只存在這台裝置；用學校 Google 帳號登入後會同步到雲端。" : "角色只存在你自己的手機或電腦，不會上傳。"}</p>`;
   } else if (charTab === "trip") {
     const n = stampCount(), t = D.onboarding.filter((x) => tasks[x]).length;
     body = `<div class="sec"><h4>幹部護照・${n} / ${STAMPS.length}</h4><div class="prog"><i style="width:${(n / STAMPS.length) * 100}%"></i></div>
@@ -1826,7 +1826,36 @@ function renderChar() {
       <div class="acts"><button class="btn big t ring" type="button" id="shoot">拍一張</button></div>
       ${lastPhoto ? `<img class="photo" src="${lastPhoto}" alt="${E(me.name || "我")}在行政群島的合照"><div class="acts"><button class="btn" type="button" id="savePhoto">下載圖片</button></div><p class="foot">手機也可以長按圖片儲存。</p>` : '<p class="foot">會拍下目前的畫面，可以先拖曳、縮放調整角度。</p>'}`;
   }
-  showSheet("char:" + charTab, `${head("☺", "MY CHARACTER", "角色")}${tabs}${body}`);
+  showSheet("char:" + charTab, `${head("☺", "MY CHARACTER", "角色")}${charTab === "photo" ? "" : syncCard()}${tabs}${body}`);
+  if (CS?.enabled && !CS.user) CS.renderButton($("gsiBtn"));
+}
+/* ---- 雲端同步（js/sync.js）：登入學校 Google 帳號後，紀錄存到課外組的試算表 ---- */
+const CS = window.CloudSync;
+let cloudTodo = {}; // 雲端上其他學年度的任務打勾紀錄，存回去時一併保留
+function syncCard() {
+  if (!CS?.enabled) return "";
+  const st = CS.status ? `<small>${E(CS.status)}</small>` : "";
+  return CS.user
+    ? `<div class="sync"><b>☁️ 已用 ${E(CS.user.email)} 登入</b>${st}<div class="acts"><button class="btn g" type="button" id="syncOut">登出</button><button class="btn g" type="button" id="syncDel">刪除雲端紀錄</button></div></div>`
+    : `<div class="sync"><b>☁️ 換手機也能接著用</b><small>用東海大學 Google 帳號登入，任務打勾、公告已讀、集章與角色會存到雲端。</small><div id="gsiBtn"></div>${st}<small class="pv">登入後，你的學校信箱、姓名與本站紀錄會存在課外組的 Google 試算表，只用於同步，可隨時刪除。</small></div>`;
+}
+if (CS) {
+  CS.collect = () => ({ read, stamps, tasks, todo: Object.assign({}, cloudTodo, { [todoKey]: todoDone }), me });
+  CS.onChange = () => { if (panelView?.startsWith("char")) { const y = $("sbody").scrollTop; renderChar(); $("sbody").scrollTop = y; } };
+  // 登入後合併雲端紀錄：已讀與印章取聯集；第一次在這台裝置登入時打勾取聯集，之後以較新的一邊為準
+  CS.onLogin = (c, updated, lastSync) => {
+    if (!c) return;
+    const first = !lastSync, newer = updated > lastSync, ct = (c.todo && c.todo[todoKey]) || {}, or = (a, b) => { const o = { ...a }; Object.keys(b || {}).forEach((k) => { if (b[k]) o[k] = b[k]; }); return o; };
+    cloudTodo = c.todo || {};
+    read = [...new Set([...read, ...(c.read || [])])];
+    Object.entries(c.stamps || {}).forEach(([k, v]) => { stamps[k] = stamps[k] ? Math.min(stamps[k], v) : v; });
+    if (first) { tasks = or(tasks, c.tasks); todoDone = or(todoDone, ct); if (!me.club && c.me) me = { ...me, ...c.me }; }
+    else if (newer) { tasks = c.tasks || {}; todoDone = ct; if (c.me) me = { ...me, ...c.me }; }
+    [["read", read], ["stamps", stamps], ["tasks", tasks], [todoKey, todoDone], ["me", me]].forEach(([k, v]) => { try { localStorage.setItem("thuarch:" + k, JSON.stringify(v)); } catch {} });
+    rebuildAvatar(); buildLabels(); updHud(); updMarkers(); centerObj.todo.userData.sign?.userData.redraw?.();
+    if (panelView === "news") renderNews();
+    toast(`已同步 ${CS.user?.email || ""} 的紀錄`);
+  };
 }
 function applyMe(redraw) {
   const st = $("sbody").scrollTop;
@@ -1876,6 +1905,11 @@ $("sbody").addEventListener("click", (e) => {
   }
   if (b.dataset.stamp) { const id = b.dataset.stamp; return id.startsWith("isle:") ? openIsle(isleOf(id.slice(5)).i) : openSpot(id); }
   if (b.id === "notifyBtn") return askNotify();
+  if (b.id === "syncOut") return CS.logout();
+  if (b.id === "syncDel") {
+    if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "確定刪除雲端紀錄？再按一次"; return; }
+    return CS.remove();
+  }
   if (b.id === "resetSt") {
     if (b.dataset.arm) { stamps = {}; LS.set("stamps", stamps); updHud(); buildLabels(); renderChar(); toast("印章已清除"); }
     else { b.dataset.arm = "1"; b.textContent = "確定清除？再按一次"; }
@@ -2069,6 +2103,7 @@ async function start() {
   tick(); setInterval(tick, 6000);
   setInterval(refreshTimed, 60000);
   checkNotify();
+  CS?.start(); // 曾經登入過的裝置自動登入並同步
   const h = decodeURIComponent(location.hash.slice(1));
   const isle = h.startsWith("isle-") && isleOf(h.slice(5));
   if (isle) setTimeout(() => openIsle(isle.i), 500);

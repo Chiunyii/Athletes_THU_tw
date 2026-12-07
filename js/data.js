@@ -20,6 +20,13 @@ var SITE_DATA = {
     csvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSiI9TwLuRwGQpUoliyRyqRZ7TO3sEh9HYJs_CwctXw6oVwKNzE3jOUGSqvcgj_wU3eprbHqKGfkLCC/pub?gid=950494038&single=true&output=csv",
   },
 
+  // 雲端同步：學生用學校 Google 帳號登入後，紀錄存到課外組的「學生紀錄」試算表（說明見 js/sync.js）
+  // clientId：Google Cloud 的 OAuth 用戶端 ID；scriptUrl：Apps Script 部署網址（…/exec）。兩個都填好才會出現登入按鈕
+  sync: {
+    clientId: "",
+    scriptUrl: "",
+  },
+
   links: {
     office: "https://activity.thu.edu.tw/",
     linktree: "https://linktr.ee/thuathletic",

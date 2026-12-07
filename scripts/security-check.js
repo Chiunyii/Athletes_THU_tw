@@ -5,10 +5,10 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
-const FILES = ["index.html", "list.html", "js/game.js", "js/data.js", "js/sheet.js", "js/sheet-snapshot.js", "scripts/build-ics.js", "scripts/build-sheet.js", "scripts/typhoon.js"]
+const FILES = ["index.html", "list.html", "js/game.js", "js/data.js", "js/sheet.js", "js/sheet-snapshot.js", "js/sync.js", "scripts/apps-script/sync.gs", "scripts/build-ics.js", "scripts/build-sheet.js", "scripts/typhoon.js"]
   .concat(fs.readdirSync(path.join(ROOT, ".github/workflows")).map((f) => ".github/workflows/" + f));
 // 允許載入程式或樣式的外部網域（多一個就要人工確認）
-const SCRIPT_HOSTS = ["cdn.jsdelivr.net"];
+const SCRIPT_HOSTS = ["cdn.jsdelivr.net", "accounts.google.com"]; // accounts.google.com：Google 官方登入按鈕（js/sync.js）
 const STYLE_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 // 網站執行時會 fetch 的資料來源
 const FETCH_HOSTS = ["raw.githubusercontent.com"];
@@ -66,6 +66,10 @@ for (const [u, at] of urls) {
 // 5b. 試算表公告的網址只能是 Google 試算表；試算表裡的連結由 js/sheet.js 過濾（只收 https://）
 if (data.sheet && data.sheet.csvUrl && !data.sheet.csvUrl.startsWith(SHEET_PREFIX)) errors.push(`data.js sheet.csvUrl 不是 Google 試算表網址：${data.sheet.csvUrl}`);
 if (!read("js/sheet.js").includes('^https:\\/\\/[^\\s"')) errors.push("js/sheet.js 的連結過濾（只收 https://）被移除了");
+
+// 5c. 雲端同步：只能連到 Google 官方的 Apps Script 網址
+if (data.sync && data.sync.scriptUrl && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(data.sync.scriptUrl)) errors.push(`data.js sync.scriptUrl 不是 Apps Script 部署網址：${data.sync.scriptUrl}`);
+if (!read("scripts/apps-script/sync.gs").includes("p.aud !== CLIENT_ID") || !read("scripts/apps-script/sync.gs").includes("ALLOWED_DOMAINS.indexOf(p.hd)")) errors.push("scripts/apps-script/sync.gs 的身分驗證（用戶端 ID、學校網域）被移除了");
 
 // 6. 工作流程權限：只有颱風假檢查可以寫入儲存庫
 for (const f of FILES.filter((x) => x.startsWith(".github/"))) {

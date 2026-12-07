@@ -20,6 +20,7 @@
 | 檔案 | 內容 |
 |---|---|
 | `js/sheet.js`、`js/sheet-snapshot.js`、`scripts/build-sheet.js` | Google 試算表公告：網站開啟時讀試算表（`data.sheet.csvUrl`），讀不到用部署時的備份；`pages.yml` 每 3 小時重新部署更新備份與行事曆。 |
+| `js/sync.js`、`scripts/apps-script/sync.gs` | 學生用學校 Google 帳號登入後同步紀錄（任務、已讀、集章、角色）。資料存在老師雲端硬碟「CLUB ON. 學生紀錄（請勿公開）」試算表（https://docs.google.com/spreadsheets/d/11LYSUWVKuCh_bjONrMaIBzlNZ1GnTEQ_33o-xbaT2rw/edit）的 Apps Script；設定在 `data.sync`（clientId、scriptUrl），設定步驟見 README。 |
 | `js/data.js` | **所有內容**：各館、攻略、截止日、公告、行政任務、課外組資訊、角色職位、上任清單。日常更新只改這裡。 |
 | `js/game.js` | Three.js 3D 群島（建築造型、小島、角色、名牌、資訊卡）。 |
 | `index.html` | 主頁外殼與 CSS（字體：Zen Maru Gothic＋Noto Sans TC；「CLUB ON.」標誌用 Archivo）。 |
@@ -102,6 +103,8 @@
 - 公告沒給截止日時不要自己加，回覆時提醒「有截止日可以補上」。
 
 ## 7. 待確認／未完成
+
+- Google 帳號登入同步（2026-12-07 完成程式）：**等老師建立 OAuth 用戶端 ID、部署 Apps Script**，提供用戶端 ID 與 …/exec 網址後填進 `data.sync` 才會啟用。啟用後請實測：登入、換裝置、登出、刪除雲端紀錄。
 
 - `http://student-space.thu.edu.tw/`（北側會議室借用）不是 https，資安檢查列為提醒。
 - Google 試算表公告：2026-11-10 已啟用（`sheet.csvUrl` 為發布到網路的 CSV 網址；老師給的是 pubhtml，改成 `pub?…&output=csv`）。
